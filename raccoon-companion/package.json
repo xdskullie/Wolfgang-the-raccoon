@@ -1,0 +1,26 @@
+{
+  "name": "raccoon-companion",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:embed": "VITE_EMBED_MODEL=1 vite build --outDir dist-embed && rm -rf dist-embed/models",
+    "preview": "vite preview",
+    "analyze-gait": "node tools/analyze-gait.mjs public/models/raccoon-base.glb",
+    "check-rear": "node tools/check-rear.mjs",
+    "sim": "node tools/sim-scenarios.mjs",
+    "stress": "node tools/stress.mjs",
+    "nav": "node tools/nav-test.mjs",
+    "brain": "node tools/sim-brain.mjs 10",
+    "postures": "node tools/check-postures.mjs"
+  },
+  "dependencies": {
+    "@fontsource/press-start-2p": "^5.3.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}
