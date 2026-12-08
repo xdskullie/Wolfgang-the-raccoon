@@ -237,30 +237,7 @@ html, body {
 #rpanel .rfoot a { color: #2b2621; text-decoration: underline; text-underline-offset: 2px; }
 #rpanel .rfoot a:hover { background: #2b2621; color: #f4f3ef; text-decoration: none; }
 
-/* Touch screens: on-screen move pad (bottom-left), hint moves to the top. */
-#movepad { display: none; }
-body.touch #movepad {
-  display: block;
-  position: fixed;
-  left: 22px;
-  bottom: 22px;
-  width: 120px;
-  height: 120px;
-  border: 2px solid #2b2621;
-  background: rgba(244, 243, 239, 0.65);
-  box-shadow: 3px 3px 0 #2b2621;
-  touch-action: none;
-}
-#movepad .knob {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 40px;
-  height: 40px;
-  margin: -20px 0 0 -20px;
-  background: #2b2621;
-  pointer-events: none;
-}
+/* Touch screens: the controls bar moves to the top. */
 body.touch #hint.retro-hint {
   bottom: auto;
   top: 78px;

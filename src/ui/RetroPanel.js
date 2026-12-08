@@ -1,10 +1,10 @@
 /**
  * The tool panel: a small retro game menu in the top-left corner.
- * Closed, it's a little "WOLFGANG" tab (the raccoon's name); click it or press H to open.
+ * It's open when the page loads; closed, it's a little "WOLFGANG" tab (the raccoon's name); click it or press H to open.
  *
  *   MOOD / DOING   what the raccoon is up to
  *   ENERGY/JOLLY   block meters (jolly = excitement)
- *   CAMERA         1 Free · 2 Fixed · 3 Sleep
+ *   CAMERA         1 Corner · 2 Sleep (click again to reset the view)
  *   JOLLIFY / ENERGISE / EXHAUST
  *
  * Plus a speaker button in the top-right corner (M also mutes).
@@ -35,12 +35,7 @@ export class RetroPanel {
     this.onCamera = onCamera;
     this.onAction = onAction;
     this.sound = sound;
-    this.open = false;
-    try {
-      this.open = localStorage.getItem('raccoon-panel') === 'open';
-    } catch {
-      /* ignore */
-    }
+    this.open = true; // the panel is always open when the page loads
 
     const tab = document.createElement('button');
     tab.id = 'rtab';
@@ -60,13 +55,13 @@ export class RetroPanel {
       <div class="rrow"><b>JOLLY</b><span class="meter excite" data-excite></span></div>
       <div class="rrow cam"><b>CAMERA</b>
         <span class="rbtns">
-          <button data-cam="free">1 FREE</button><button data-cam="general">2 FIXED</button><button data-cam="sleep">3 SLEEP</button>
+          <button data-cam="corner">1 CORNER</button><button data-cam="sleep">2 SLEEP</button>
         </span>
       </div>
       <div class="rbtns wide">
         <button data-act="excite">JOLLIFY</button><button data-act="refill">ENERGISE</button><button data-act="tire">EXHAUST</button>
       </div>
-      <div class="rfoot">H HIDE &#183; M MUTE &#183; CLICK TO POKE<br />
+      <div class="rfoot">RIGHT-DRAG LOOK &#183; SCROLL ZOOM<br />H HIDE &#183; M MUTE &#183; CLICK TO POKE<br />
         RACCOON MODEL BY <a href="https://polyfork.dev/asset/raccoon-base" target="_blank" rel="noopener">POLYFORK</a></div>`;
     el.querySelector('.rx').addEventListener('click', () => this.toggle(false));
     el.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => onCamera(b.dataset.cam)));
@@ -104,11 +99,6 @@ export class RetroPanel {
     this.open = open;
     this.el.classList.toggle('hidden', !open);
     this.tab.classList.toggle('hidden', open);
-    try {
-      localStorage.setItem('raccoon-panel', open ? 'open' : 'closed');
-    } catch {
-      /* ignore */
-    }
   }
 
   setCamera(mode) {

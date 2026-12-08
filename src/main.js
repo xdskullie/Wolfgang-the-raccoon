@@ -10,7 +10,6 @@ import { Wander } from './raccoon/Wander.js';
 import { Brain } from './raccoon/Brain.js';
 import { setupPoking } from './input/poke.js';
 import { CursorTarget } from './input/CursorTarget.js';
-import { FlyCamera } from './camera/FlyCamera.js';
 import { RetroRenderer } from './scene/RetroRenderer.js';
 import { createRoom } from './scene/Room.js';
 import { TestPanel } from './ui/TestPanel.js';
@@ -42,7 +41,7 @@ const state = {
   overlay: true,
   skeleton: false,
   showTarget: DEV,
-  cam: 'free',
+  cam: 'corner',
 };
 
 const retro = new RetroRenderer(document.getElementById('app'), { pixelSize: state.pixelSize });
@@ -51,17 +50,12 @@ const { scene, marker, airMarker, airLine, boxObstacle, bounds } = room;
 
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.02, 30);
 retro.track(camera);
-const fly = new FlyCamera(camera, retro.domElement, { bounds, obstacles: [boxObstacle] });
-fly.setPose(new THREE.Vector3(...START.camera.pos), new THREE.Vector3(...START.camera.lookAt));
 
-const camAim = new THREE.Vector3();
-const director = new CameraDirector({
-  camera,
-  fly,
-  dom: retro.domElement,
-  spots: CAMERAS,
-  getTarget: () => (model ? model.parts.Chest.getWorldPosition(camAim) : camAim.set(0, 0.15, 0)),
-});
+// Two fixed cameras: 1 Corner and 2 Sleep. Their positions never change;
+// right-drag turns the view, the wheel zooms the lens (field of view), and
+// selecting a mode restores its default view.
+const director = new CameraDirector({ camera, dom: retro.domElement, modes: CAMERAS });
+director.set('corner');
 director.onChange = (mode) => {
   state.cam = mode;
   try {
@@ -145,7 +139,7 @@ const panel = DEV
   : new RetroPanel({ onCamera: (m) => director.set(m), onAction: doAction, sound });
 if (!DEV) panel.setCamera(director.mode);
 showControlsHint({ touch: TOUCH });
-new TouchControls({ dom: retro.domElement, fly, director, cursor: mouse });
+new TouchControls({ dom: retro.domElement, director, cursor: mouse });
 
 // ── Per-mode driving ───────────────────────────────────────────────────────
 const tmp = new THREE.Vector3();
@@ -309,4 +303,4 @@ function frame() {
 frame();
 
 // Handy for poking at things from the browser console.
-window.raccoonDebug = { perf, model, animator, loco, play, wander, brain, director, sound, panel, mouse, scripted, state, camera, fly, scene, raccoon, room };
+window.raccoonDebug = { perf, model, animator, loco, play, wander, brain, director, sound, panel, mouse, scripted, state, camera, scene, raccoon, room };

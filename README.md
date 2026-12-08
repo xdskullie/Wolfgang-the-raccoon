@@ -6,7 +6,8 @@ box. Three.js, low-poly and retro-pixelated, using the Polyfork `raccoon-base.gl
 All four stages of the brief are done:
 1. **Model and movement:** stride-matched gait, procedural head, tail and ears, and 3D cursor
    play (standing on hind legs, reaching, biting).
-2. **Room, box and first-person camera.**
+2. **Room, box and camera:** two fixed cameras, 1 Corner and 2 Sleep. They look around and zoom
+   the lens, but never move.
 3. **Moods and energy:** five moods, poking, box and camera visits, sleeping in the box.
 4. **Polish:** the retro tool panel, generated sounds with mute, and camera modes.
 
@@ -14,7 +15,7 @@ All four stages of the brief are done:
 favicon, a self-hosted pixel font (no Google Fonts), touch controls, a loading screen, the model
 credit, and an automatic quality fallback.
 
-Current settings: pixel size 2. The camera modes are 1 Free, 2 Fixed and 3 Sleep. The panel says
+Current settings: pixel size 2. The camera modes are 1 Corner and 2 Sleep (fixed positions). The panel says
 WOLFGANG and has ENERGY (blue) and JOLLY (yellow) meters, and the buttons JOLLIFY · ENERGISE ·
 EXHAUST. The controls bar at the bottom stays until it's closed with its ×.
 
@@ -56,8 +57,7 @@ only accept absolute image URLs.
 - **Touch screens** (`src/input/TouchControls.js`):
   - drag one finger = play target
   - quick tap on Wolfgang = poke
-  - two fingers = look around, pinch = zoom
-  - on-screen move pad bottom-left
+  - two fingers = look around, pinch = lens zoom (the camera never moves)
 
   The controls bar shows touch instructions plus "best with mouse and keyboard". Browser zoom is
   disabled so pinch zooms the camera.
@@ -70,21 +70,50 @@ only accept absolute image URLs.
 
 | Input | Action |
 |---|---|
-| W A S D (Z Q S D on AZERTY) | Fly forward / left / back / right (forward follows where you look) |
-| Mouse wheel | Zoom: scroll up moves in along the view, scroll down moves back out |
-| Shift | Faster |
-| Hold right mouse + drag | Look around (stops when released) |
+| Hold right mouse + drag | Look around: the camera turns where it stands (left/right/up/down). The play target is paused while held |
+| Mouse wheel | Lens zoom: up = zoom in (narrower field of view), down = zoom out. Never moves the camera or the play target |
 | Move the mouse on the floor | Raccoon chases it; swipes at it when it wiggles close |
 | Move the mouse up over the raccoon | Target lifts into the air: it looks up, stands, paws at it, snaps when it's at its face |
 | Point at the box / a wall | Target sits on the box / on the floor at the foot of the wall |
-| 1 / 2 / 3 | Camera: **Free** (fly, default) · **Fixed** (corner, 1.65 0.69 1.65) · **Sleep** (above the box, −0.17 1.40 0.34). The fixed ones turn to keep the raccoon in view; any movement key, the wheel or a right-drag returns to Free |
+| 1 / 2 (or the panel buttons) | Camera: **1 Corner** (default) · **2 Sleep**. Selecting a mode, including the one already active, restores its default view |
 | Left-click the raccoon | Poke it |
-| Touch | One finger plays, tap pokes, two fingers look / pinch zoom, pad moves |
+| Touch | One finger plays, tap pokes, two fingers look around, pinch zooms the lens |
 | H | Open / close the tool panel |
 | M (or the speaker icon) | Sound on / off (remembered) |
 
-Keys use physical positions (`KeyboardEvent.code`), so the WASD positions work on any layout. The
-on-screen hint shows your layout's letters where the browser supports it.
+## Cameras
+
+There are exactly two cameras (`src/camera/CameraDirector.js`, constants in `src/world/layout.js`):
+
+| Mode | Key | Position (never changes) | Default view |
+|---|---|---|---|
+| **1 Corner View** | 1 | (1.65, 0.69, 1.65) | looking at the middle of the room, FOV 60° |
+| **2 Sleep View** | 2 | (−0.17, 1.40, 0.34) | looking down into the box, FOV 60° |
+
+- **The position is fixed.** Within a mode the camera's XYZ is only ever *assigned* the mode's
+  constants. Looking around and zooming change rotation and field of view only. No orbiting,
+  no dolly zoom, no free flying.
+- **Look around:** right-drag (or two fingers on a touch screen) changes yaw and pitch around the
+  camera's own position. Horizontal is inverted (drag left = look right, like dragging the
+  scene); drag up/down looks up/down. Pitch is
+  limited to −77°…+69°, so it never flips. It turns a little slower when zoomed in, so it
+  stays controllable. Damped, so drags glide.
+- **Lens zoom:** the mouse wheel (or a pinch) changes the field of view, from 20° (zoomed in) to
+  75° (zoomed out). Damped, so zoom glides.
+- **Every activation restores the defaults.** Selecting a mode (key 1/2 or the panel button),
+  including the active one, restores its default rotation and FOV; adjustments aren't remembered.
+- **Transitions:** on a mode change the camera's position switches to the new mode's exact
+  coordinates at once (never interpolated). Rotation and FOV ease to the defaults over 0.7 s
+  (ease-in-out cubic). A right-drag or wheel during a reset takes over smoothly from where it is.
+- **No effect on play:** the play target is re-cast only when the mouse moves. While right-dragging
+  it's frozen and the browser menu is blocked. Zooming never moves it. Left-click poking is
+  unchanged.
+- **The camera doesn't follow Wolfgang.** It shows the mode's default view until you look around;
+  if he leaves the frame, right-drag to find him.
+
+Verified in the browser: a per-frame log of the camera's XYZ through dragging, zooming, resets,
+mode switches and touch gestures (about 2,000 frames). Every frame matched the active mode's
+constants exactly.
 
 Add **`#dev`** to the page address for the full test panel. It has the modes (**Live** = everything, the default / play only / wander / walk circle / run circle / in-place
 gait), the scripted 3D scenarios (look up, stand & reach, too high, face, side to side, snatch
@@ -110,11 +139,11 @@ Measured gait (`npm run analyze-gait`):
 ## Stage 4: tool panel and sounds
 
 - **Tool panel** (`ui/RetroPanel.js`): a small retro game menu (pixel font *Press Start 2P*,
-  boxy buttons with hard shadows) in the top-left. When closed it's a "WOLFGANG" tab; click it or
-  press H. It shows the mood and what the raccoon is doing, block meters for energy and
-  JOLLY (excitement), the camera buttons (1 Free · 2 Fixed · 3 Sleep) and Exhaust / Energise /
+  boxy buttons with hard shadows) in the top-left, open from the start. When closed it's a
+  "WOLFGANG" tab; click it or press H. It shows the mood and what the raccoon is doing, block meters for energy and
+  JOLLY (excitement), the camera buttons (1 Corner · 2 Sleep) and Exhaust / Energise /
   Jollify.
-  It remembers whether it was open. The 3D cursor markers are hidden.
+  It's open when the page loads. The 3D cursor markers are hidden.
 - **Sounds** (`audio/SoundFX.js`), generated in the browser with Web Audio (no sound files):
   - paw steps in time with the gait (four per stride, softer when walking)
   - sniffs in little pairs
@@ -184,11 +213,7 @@ checks still pass.
 - **Cardboard box:** the only object. 64 × 48 × 30 cm, big enough for the raccoon to curl up in
   later. Built from low-poly pieces: thin walls, a darker inside, four flaps flopped open at
   uneven angles, and a strip of old tape. Vertex colours, flat shading.
-- **Camera (`FlyCamera`):** an invisible floating observer with no body or avatar. The mouse wheel zooms
-  (moves in and out along the view). Velocity eases
-  towards the input (≈0.2 s), so it glides to start and stop; tops out at 1.3 m/s (2.9 with Shift).
-  The view eases towards the dragged angle. It stays 15 cm from the walls, ceiling and floor, and
-  out of the box (it floats over the rim).
+- **Camera:** see *Cameras* below.
 - **Raccoon in the room (`Locomotion`):**
   - Its body is two circles along its length, kept inside the walls and out of the box.
   - If the box is in the way, it takes the shortest path round it (a tiny visibility graph over
@@ -200,12 +225,12 @@ checks still pass.
   then goes over to inspect the box. Stage 3's Curious state builds on this.
 - **Cursor:** besides the floor and the air above the raccoon, the cursor can rest on the box. If you
   point at a wall or the ceiling, the target is the floor at the foot of that spot. It's re-cast
-  when the mouse moves or the camera flies, never while right-drag looking.
+  only when the mouse moves, and never while right-dragging.
 
 Verified headless (`npm run nav`): 3 minutes of random targets (open floor, behind the box, inside
-the box, past the walls) and 3 minutes of wandering. No box or wall penetration, every target
-reached, longest stall under 0.2 s. The Stage 1 play checks (`npm run sim`, `npm run stress`)
-still pass.
+the box, past the walls) and 3 minutes of wandering. No box or wall penetration, and in those
+runs every target was reached with stalls under 0.2 s (one rare long stall seen later; see *Next*).
+The Stage 1 play checks (`npm run sim`, `npm run stress`) still pass.
 
 ## 3D cursor
 
@@ -249,16 +274,15 @@ src/
   world/layout.js       room size, box position, start positions
   scene/Room.js         white room, lights, box placement, target markers
   scene/CardboardBox.js low-poly open box
-  camera/FlyCamera.js   first-person floating camera
-  camera/CameraDirector.js  camera modes: free / general / sleep (spots in world/layout.js)
+  camera/CameraDirector.js  two fixed cameras: yaw/pitch look + FOV lens zoom, resets (constants in world/layout.js)
   world/Obstacle.js     oriented box footprint: collision + path tests
   raccoon/Wander.js     potter about the room
   raccoon/Brain.js      mood state machine, energy, excitement, box & camera visits, pokes
   input/poke.js         left-click / tap hit test against bone capsules
-  input/TouchControls.js  touch: finger play, two-finger look/pinch, move pad
+  input/TouchControls.js  touch: finger play, two-finger look, pinch lens zoom
   ui/pixelRaccoon.js    pixel-art Wolfgang (generated by tools/make-icons.py)
   embed/                model inlining switch for the hosted preview build
-  ui/hint.js            controls bar with a close × (layout-aware key letters)
+  ui/hint.js            controls bar with a close ×
   ui/RetroPanel.js      the tool panel + speaker button
   audio/SoundFX.js      generated sound effects
   ui/TestPanel.js       full debug panel (only with #dev)
@@ -314,5 +338,7 @@ behaviour layer never touches bones.
 ## Next
 
 - **Deploy:** GitHub → Vercel (see above).
+- **Known rare case (movement, not camera):** in one of nine random navigation test runs, a
+  random target held Wolfgang up for ~36 s; it didn't recur in the other eight runs.
 - **Upgrade the tool menu** (planned).
 - **Tuning from play-testing:** timing, how often it does things, sound levels.

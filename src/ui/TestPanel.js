@@ -39,11 +39,10 @@ export class TestPanel {
         <button data-v="pose:yawn">Yawn</button>
       </div>
       <label style="margin-top:6px" data-show="inplace">speed <input type="range" min="0" max="0.8" step="0.01" data-k="inPlaceSpeed"><span data-o="inPlaceSpeed"></span></label>
-      <h2>Camera (keys 1 · 2 · 3)</h2>
+      <h2>Camera (keys 1 · 2)</h2>
       <div class="row" data-group="cam">
-        <button data-v="free">1 Free</button>
-        <button data-v="general">2 Fixed</button>
-        <button data-v="sleep">3 Sleep</button>
+        <button data-v="corner">1 Corner</button>
+        <button data-v="sleep">2 Sleep</button>
       </div>
       <h2>Mood</h2>
       <label>excitement <input type="range" min="0" max="1" step="0.01" data-k="excitement"><span data-o="excitement"></span></label>
@@ -66,7 +65,7 @@ export class TestPanel {
       <pre data-live></pre>
       <h2>Model</h2>
       <pre>${modelInfo}</pre>
-      <div class="hint">Left-click the raccoon to poke it. Move the mouse up over the raccoon to lift the target into the air; move it well away to put it back on the floor. WASD move (ZQSD on AZERTY) · scroll: zoom · Shift faster · right-drag look · H: hide panel</div>
+      <div class="hint">Left-click the raccoon to poke it. Move the mouse up over the raccoon to lift the target into the air; move it well away to put it back on the floor. right-drag: look around · scroll: lens zoom · 1 / 2: camera (again = reset) · H: hide panel</div>
     `;
     document.body.appendChild(el);
     this.el = el;

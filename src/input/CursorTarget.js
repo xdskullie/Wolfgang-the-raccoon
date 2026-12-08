@@ -15,7 +15,7 @@ const _n = new THREE.Vector3();
  * on the floor. So moving the cursor up over the raccoon lifts the target; moving it
  * well away puts it back on the floor to chase.
  *
- * The target is re-cast when the mouse moves, not every frame.
+ * The target is re-cast only when the mouse moves – never because the camera moved.
  *
  * While the right mouse button is held (camera look), the target is frozen
  * at its last value. Mouse moves are still tracked so there's no jump when
@@ -25,7 +25,6 @@ export class CursorTarget {
   constructor(camera, dom, { floorY = 0, maxAirHeight = 1.1, playRadius = 0.6, props = [], walls = [] } = {}) {
     this.props = props; // things the cursor can rest on (the box)
     this.walls = walls; // walls/ceiling: pointing at one means the floor below it
-    this._lastCam = new THREE.Matrix4();
     this.camera = camera;
     this.dom = dom;
     this.floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -floorY);
@@ -88,14 +87,9 @@ export class CursorTarget {
   }
 
   update(dt) {
-    // Re-cast when the mouse moves or the user flies the camera (the cursor
-    // then sits over a different spot). Never while right-drag looking.
-    this.camera.updateMatrixWorld();
-    if (!this._lastCam.equals(this.camera.matrixWorld)) {
-      this._lastCam.copy(this.camera.matrixWorld);
-      // (A finger isn't hovering: on touch, only re-cast when it actually moves.)
-      if (!this.rightHeld && !this.suspended && this.pointerType !== 'touch') this._needsCast = true;
-    }
+    // Re-cast only when the mouse itself moves. Camera moves (orbiting,
+    // zooming, mode changes, turning to follow Wolfgang) never move the
+    // play target, so adjusting the view can't set the raccoon off.
     if (!this._hasPointer || this.rightHeld || this.suspended || !this._needsCast) {
       this.velocity.multiplyScalar(Math.exp(-8 * dt));
       this.speed = this.velocity.length();
